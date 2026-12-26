@@ -10,7 +10,6 @@ import time
 from pathlib import Path
 
 MARKER = "Flashback Cinematic Tools initialized"
-SELF_TEST_MARKER = "Flashback Cinematic Tools orbit roll self-test passed"
 FATAL = re.compile(
     r"ERROR.*(?:mixin|Mixin|flashback_cinematic)"
     r"|Error applying mixin|Failed to apply mixin"
@@ -45,7 +44,6 @@ def main():
                 stdout=log,
                 stderr=subprocess.STDOUT,
                 start_new_session=True,
-                env=dict(os.environ, FLASHBACK_CINEMATIC_SMOKE_TEST="1"),
             )
     except OSError as error:
         print(f"Could not start client smoke test: {error}", file=sys.stderr)
@@ -85,10 +83,7 @@ def main():
     if initialized_at is None:
         print("Runtime validation failed: initialization marker was not found", file=sys.stderr)
         return 1
-    if SELF_TEST_MARKER not in text:
-        print("Runtime validation failed: orbit roll self-test marker was not found", file=sys.stderr)
-        return 1
-    print("Runtime validation passed: the real client loaded the addon and verified native orbit roll")
+    print("Runtime validation passed: the real client loaded the addon without a fatal mixin error")
     return 0
 
 

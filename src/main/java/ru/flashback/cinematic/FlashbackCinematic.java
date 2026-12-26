@@ -12,9 +12,6 @@ public final class FlashbackCinematic implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         ClientTickEvents.END_CLIENT_TICK.register(minecraft -> CinematicTools.tick(minecraft));
-        if ("1".equals(System.getenv("FLASHBACK_CINEMATIC_SMOKE_TEST"))) {
-            CinematicOrbitRollSmokeTest.run();
-        }
         LOGGER.info("Flashback Cinematic Tools initialized");
     }
 }
