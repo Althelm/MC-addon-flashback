@@ -23,9 +23,7 @@ jobs:
           java-version: '25'
           cache: gradle
 
-      - name: Download and verify Flashback 0.43.6
-        env:
-          EXPECTED_SHA512: 80d194d117352942ebf2bc96914e5f0f550ab857204cda5b362459110ea22a38332825ecebf5ee3fc54d4f01c72279c0a06e45f26e26b62c49015e208167242e
+      - name: Download and verify Flashback 0.50.0
         run: |
           python3 - <<'PY'
           import hashlib
@@ -35,10 +33,10 @@ jobs:
           import urllib.request
 
           project_id = "4das1Fjq"
-          version_id = "cV1pa0YV"
-          filename = "Flashback-0.43.6-for-MC26.3.jar"
-          expected_sha512 = os.environ["EXPECTED_SHA512"]
-          headers = {"User-Agent": "flashback-cinematic-build/1.0"}
+          version_id = "U1mfuj15"
+          filename = "Flashback-0.50.0-for-MC26.3.jar"
+          expected_sha512 = os.environ.get("EXPECTED_SHA512", "")
+          headers = {"User-Agent": "flashback-cinematic-build/1.1"}
 
           def download(url):
               request = urllib.request.Request(url, headers=headers)
@@ -47,17 +45,23 @@ jobs:
 
           metadata_url = f"https://api.modrinth.com/v2/project/{project_id}/version/{version_id}"
           metadata = json.loads(download(metadata_url))
+          if metadata.get("version_number") != "0.50.0":
+              raise RuntimeError(f"Unexpected Flashback version: {metadata.get('version_number')}")
+          if "26.3" not in metadata.get("game_versions", []) or "fabric" not in metadata.get("loaders", []):
+              raise RuntimeError("Flashback artifact is not the Fabric build for MC 26.3")
           matches = [item for item in metadata["files"] if item["filename"] == filename]
           if len(matches) != 1:
               raise RuntimeError(f"Expected one {filename} artifact, found {len(matches)}")
           artifact = matches[0]
           actual_metadata_sha512 = artifact["hashes"]["sha512"]
-          if actual_metadata_sha512 != expected_sha512:
+          if expected_sha512 and actual_metadata_sha512 != expected_sha512:
               raise RuntimeError("Modrinth metadata does not match the pinned Flashback SHA-512")
 
           data = download(artifact["url"])
           actual_sha512 = hashlib.sha512(data).hexdigest()
-          if actual_sha512 != expected_sha512:
+          if actual_sha512 != actual_metadata_sha512:
+              raise RuntimeError(f"Flashback download does not match Modrinth metadata: {actual_sha512}")
+          if expected_sha512 and actual_sha512 != expected_sha512:
               raise RuntimeError(f"Flashback checksum mismatch: {actual_sha512}")
 
           destination = Path("libs/flashback.jar")

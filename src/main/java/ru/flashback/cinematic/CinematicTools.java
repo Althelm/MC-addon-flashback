@@ -373,7 +373,7 @@ public final class CinematicTools {
     }
 
     private static void setWeather(EditorState state, WeatherOverride weather) {
-        // Flashback 0.43.6 reads visual overrides during rendering. Its old
+        // Flashback 0.50.0 reads visual overrides during rendering. Its old
         // LevelRenderer.needsUpdate() invalidation is no longer required here.
         state.replayVisuals.overrideWeatherMode = weather;
         state.markDirty();

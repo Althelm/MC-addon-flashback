@@ -1,6 +1,6 @@
 # Flashback Cinematic Tools
 
-Unofficial client-side Fabric addon for **Minecraft 26.3** and **Flashback 0.43.6**. It adds cinematography helpers to Flashback's existing **Visuals** window; it is not a copy or a fork of Flashback.
+Unofficial client-side Fabric addon for **Minecraft 26.3** and **Flashback 0.50.0**. It adds cinematography helpers to Flashback's existing **Visuals** window; it is not a copy or a fork of Flashback.
 
 ## Features
 
@@ -18,10 +18,10 @@ The manual roll offset is stored in the replay's editor state and is applied aft
 
 - Java 25 or newer
 - Fabric Loader 0.19.5 or newer
-- Fabric API 0.161.0+26.3
-- Flashback 0.43.6 for Minecraft 26.3
+- Fabric API 0.170.0+26.3
+- Flashback 0.50.0 for Minecraft 26.3
 
-This version is intentionally pinned to Flashback 0.43.6 internals. Do not install this jar with another Minecraft or Flashback branch; the mixins target version-specific classes and UI layout.
+This version is intentionally pinned to Flashback 0.50.0 internals. Do not install this jar with another Minecraft or Flashback branch; the mixins target version-specific classes and UI layout.
 
 ## Build
 
@@ -31,10 +31,10 @@ With JDK 25 installed, run:
 ./gradlew build
 ```
 
-The default compile dependency is the Modrinth artifact for Flashback 0.43.6 on MC 26.3:
+The default compile dependency is the Modrinth artifact for Flashback 0.50.0 on MC 26.3:
 
 ```text
-maven.modrinth:4das1Fjq:cV1pa0YV
+maven.modrinth:4das1Fjq:U1mfuj15
 ```
 
 For an offline build, or to compile against the exact jar installed in your game, place the matching **primary client jar** at `libs/flashback.jar`. The build then uses that file instead of the Modrinth dependency. Do not commit or redistribute Flashback jars; Flashback has its own license.
@@ -42,7 +42,7 @@ For an offline build, or to compile against the exact jar installed in your game
 The addon jar is written to:
 
 ```text
-build/libs/flashback-cinematic-1.0.0.jar
+build/libs/flashback-cinematic-1.1.0.jar
 ```
 
 Minecraft 26.3 is unobfuscated, so the build uses Loom's native no-remap mode rather than intermediary mappings. CI runs the JUnit geometry tests, validates the produced jar and Java 25 bytecode, and launches the real client with that packaged jar under a virtual display to check addon initialization and mixin loading. The CI artifact includes the jars, JUnit XML reports, and client smoke-test log.
@@ -60,7 +60,7 @@ Entity UUIDs are filled from Flashback's right-click entity popup when possible.
 
 ## Compatibility note
 
-Flashback does not expose a stable public addon API for these internals. This addon uses mixins into the 0.43.6 camera, editor-state, keyframe, and Visuals classes. One small compatibility hook also handles Flashback 0.43.6's missing base-serializer dispatch for `track_entity` keyframes, preventing entity-orbit autosave/history failures.
+Flashback does not expose a stable public addon API for these internals. This addon uses mixins into the 0.50.0 camera, editor-state, keyframe, and Visuals classes. One small compatibility hook also handles Flashback 0.50.0's missing base-serializer dispatch for `track_entity` keyframes, preventing entity-orbit autosave/history failures.
 
 ## License
 

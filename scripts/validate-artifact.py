@@ -67,7 +67,16 @@ def main():
             if major != 69:
                 fail(f"{name} has class version {major}, expected Java 25 (69)")
 
-        forbidden = [name for name in names if name.startswith("libs/") or "flashback-0.43.6" in name]
+        depends = mod.get("depends", {})
+        expected_depends = {
+            "fabric-api": ">=0.170.0 <0.171.0",
+            "flashback": ">=0.50.0 <0.51.0",
+        }
+        for dependency, expected_range in expected_depends.items():
+            if depends.get(dependency) != expected_range:
+                fail(f"unexpected {dependency} range: {depends.get(dependency)!r}")
+
+        forbidden = [name for name in names if name.startswith("libs/") or "flashback-0." in name]
         if forbidden:
             fail(f"host Flashback dependency was bundled: {forbidden[:3]}")
 

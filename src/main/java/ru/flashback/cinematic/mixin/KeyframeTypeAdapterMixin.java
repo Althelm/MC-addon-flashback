@@ -12,7 +12,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import java.lang.reflect.Type;
 
 /**
- * Flashback 0.43.6 can deserialize TrackEntity keyframes but its base Keyframe
+ * Flashback 0.50.0 can deserialize TrackEntity keyframes but its base Keyframe
  * serializer does not dispatch them. Entity-orbit keyframes therefore need this
  * small compatibility hook before editor-state autosave or export copying.
  */
