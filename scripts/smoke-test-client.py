@@ -36,7 +36,7 @@ def stop_process_group(process):
 
 def main():
     log_path = Path("ci-runtime.log")
-    command = ["xvfb-run", "-a", "./gradlew", "runClient", "--no-daemon", "--stacktrace"]
+    command = ["xvfb-run", "-a", "./gradlew", "runClientProduction", "--no-daemon", "--stacktrace"]
     try:
         with log_path.open("w") as log:
             process = subprocess.Popen(

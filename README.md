@@ -45,7 +45,7 @@ The addon jar is written to:
 build/libs/flashback-cinematic-1.0.0.jar
 ```
 
-Minecraft 26.3 is unobfuscated, so the build uses Loom's native no-remap mode rather than intermediary mappings. CI runs the JUnit geometry tests, validates the produced jar and Java 25 bytecode, and launches the real client under a virtual display to check addon initialization and mixin loading. The CI artifact includes the jars, JUnit XML reports, and client smoke-test log.
+Minecraft 26.3 is unobfuscated, so the build uses Loom's native no-remap mode rather than intermediary mappings. CI runs the JUnit geometry tests, validates the produced jar and Java 25 bytecode, and launches the real client with that packaged jar under a virtual display to check addon initialization and mixin loading. The CI artifact includes the jars, JUnit XML reports, and client smoke-test log.
 
 ## Install and use
 

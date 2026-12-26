@@ -29,6 +29,7 @@ dependencies {
 
     implementation "net.fabricmc:fabric-loader:${project.loader_version}"
     implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
+    productionRuntimeMods "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
 
     // Flashback is supplied by the player at runtime. A local jar is useful for
     // offline builds and guarantees that the compile API matches the installed mod.
@@ -37,12 +38,16 @@ dependencies {
         // Make the real host mod available to runClient without bundling it in
         // the addon jar. The player still supplies Flashback at runtime.
         localRuntime files(localFlashbackJar)
+        productionRuntimeMods files(localFlashbackJar)
     } else {
         def flashbackDependency = "maven.modrinth:4das1Fjq:${project.flashback_version}"
         compileOnly(flashbackDependency) {
             transitive = false
         }
         localRuntime(flashbackDependency) {
+            transitive = false
+        }
+        productionRuntimeMods(flashbackDependency) {
             transitive = false
         }
     }
@@ -53,6 +58,13 @@ dependencies {
 
 tasks.named('test') {
     useJUnitPlatform()
+}
+
+// Launch the actual standard jar in a production-like client, rather than only
+// the development classes. CI wraps this task in its own virtual display.
+tasks.register('runClientProduction', net.fabricmc.loom.task.prod.ClientProductionRunTask) {
+    dependsOn tasks.named('jar')
+    getUseXVFB().set(false)
 }
 
 processResources {
