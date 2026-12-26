@@ -83,19 +83,6 @@ public final class VerticalFrameGuide {
      * viewport itself. The returned values are left, top, right and bottom.
      */
     static float[] centered9x16Crop(float x, float y, float width, float height) {
-        if (width <= 0.0f || height <= 0.0f || !Float.isFinite(width) || !Float.isFinite(height)) {
-            return null;
-        }
-
-        float cropWidth = height * 9.0f / 16.0f;
-        float cropHeight = height;
-        if (cropWidth > width) {
-            cropWidth = width;
-            cropHeight = width * 16.0f / 9.0f;
-        }
-
-        float left = x + (width - cropWidth) * 0.5f;
-        float top = y + (height - cropHeight) * 0.5f;
-        return new float[]{left, top, left + cropWidth, top + cropHeight};
+        return CropGeometry.centered9x16Crop(x, y, width, height);
     }
 }

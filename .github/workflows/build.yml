@@ -72,6 +72,9 @@ jobs:
           cat ci-build.log
           exit $status
 
+      - name: Validate the produced mod jar
+        run: python3 scripts/validate-artifact.py
+
       - name: Save temporary Gradle diagnostics
         if: failure()
         run: |

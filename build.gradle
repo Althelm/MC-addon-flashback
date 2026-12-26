@@ -53,11 +53,25 @@ dependencies {
     // offline builds and guarantees that the compile API matches the installed mod.
     if (localFlashbackJar.exists()) {
         modCompileOnly files(localFlashbackJar)
+        // Make the real host mod available to runClient without bundling it in
+        // the addon jar. The player still supplies Flashback at runtime.
+        modLocalRuntime files(localFlashbackJar)
     } else {
-        modCompileOnly("maven.modrinth:4das1Fjq:${project.flashback_version}") {
+        def flashbackDependency = "maven.modrinth:4das1Fjq:${project.flashback_version}"
+        modCompileOnly(flashbackDependency) {
+            transitive = false
+        }
+        modRuntimeOnly(flashbackDependency) {
             transitive = false
         }
     }
+
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.10.2'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher:1.10.2'
+}
+
+tasks.named('test') {
+    useJUnitPlatform()
 }
 
 processResources {
