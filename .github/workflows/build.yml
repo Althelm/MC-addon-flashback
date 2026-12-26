@@ -4,6 +4,10 @@ on:
   push:
   workflow_dispatch:
 
+permissions:
+  contents: read
+  actions: read
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -87,3 +91,34 @@ jobs:
             ci-runtime.log
           if-no-files-found: error
           retention-days: 14
+
+  # Publish only after the complete build and client smoke test pass. Keep the
+  # write permission scoped to this tag-only job; ordinary CI remains read-only.
+  release:
+    name: Publish tagged release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - name: Check out release notes
+        uses: actions/checkout@v4
+
+      - name: Download validated build artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: flashback-cinematic-${{ github.sha }}
+          path: release
+
+      - name: Create GitHub release with addon jars
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" \
+            release/build/libs/flashback-cinematic-*.jar \
+            --title "Flashback Cinematic Tools $GITHUB_REF_NAME" \
+            --notes-file README.md \
+            --verify-tag
