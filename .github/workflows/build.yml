@@ -1,5 +1,8 @@
 name: Build and validate
 
+permissions:
+  contents: write
+
 on:
   push:
   workflow_dispatch:
@@ -62,7 +65,26 @@ jobs:
           PY
 
       - name: Build and test with resolved dependencies
-        run: ./gradlew clean build --no-daemon --stacktrace
+        run: |
+          set +e
+          ./gradlew clean build --no-daemon --stacktrace > ci-build.log 2>&1
+          status=$?
+          cat ci-build.log
+          exit $status
+
+      - name: Save temporary Gradle diagnostics
+        if: failure()
+        run: |
+          {
+            echo "Workflow run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+            echo
+            cat ci-build.log 2>/dev/null || true
+          } > ci-diagnostics.txt
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add ci-diagnostics.txt
+          git commit -m 'ci: save temporary Gradle diagnostics [skip ci]'
+          git push origin HEAD:arena/c9745d41-mc-addon-flashback
 
       - name: Upload built jars
         uses: actions/upload-artifact@v4
