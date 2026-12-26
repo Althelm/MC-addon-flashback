@@ -67,6 +67,10 @@ jobs:
           destination = Path("libs/flashback.jar")
           destination.parent.mkdir(parents=True, exist_ok=True)
           destination.write_bytes(data)
+          summary_name = os.environ.get("GITHUB_STEP_SUMMARY")
+          if summary_name:
+              with Path(summary_name).open("a") as summary:
+                  summary.write(f"Flashback 0.50.0 SHA-512: `{actual_sha512}`\n")
           print(f"Verified {filename}: {len(data)} bytes, SHA-512 {actual_sha512}")
           PY
 
