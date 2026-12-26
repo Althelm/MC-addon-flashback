@@ -72,8 +72,33 @@ jobs:
           cat ci-build.log
           exit $status
 
+      - name: Validate executed tests
+        run: python3 scripts/validate-test-results.py
+
       - name: Validate the produced mod jar
         run: python3 scripts/validate-artifact.py
+
+      - name: Prepare virtual display for client smoke test
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq xvfb
+
+      - name: Smoke-test Minecraft client startup
+        run: |
+          set +e
+          timeout --signal=TERM --kill-after=10s 150s xvfb-run -a ./gradlew runClient --no-daemon --stacktrace > ci-runtime.log 2>&1
+          status=$?
+          cat ci-runtime.log
+          if ! grep -q 'Flashback Cinematic Tools initialized' ci-runtime.log; then
+            echo 'Addon initialization marker was not found' >&2
+            exit 1
+          fi
+          if grep -E 'ERROR.*(mixin|Mixin|flashback_cinematic)|Error applying mixin|Failed to apply mixin|Exception in thread "main"' ci-runtime.log; then
+            echo 'Client startup logged a fatal addon or mixin error' >&2
+            exit 1
+          fi
+          if [ "$status" -ne 0 ] && [ "$status" -ne 124 ] && [ "$status" -ne 137 ]; then
+            exit "$status"
+          fi
+          echo 'Client started and loaded the addon (timeout after healthy startup is expected)'
 
       - name: Save temporary Gradle diagnostics
         if: failure()
@@ -82,6 +107,8 @@ jobs:
             echo "Workflow run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
             echo
             cat ci-build.log 2>/dev/null || true
+            echo
+            cat ci-runtime.log 2>/dev/null || true
           } > ci-diagnostics.txt
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
