@@ -9,6 +9,25 @@ base {
     archivesName = 'flashback-cinematic'
 }
 
+// Minecraft 26.3 is published directly in the Mojang namespace. Loom must not
+// try to resolve the old intermediary/Mojang mapping layers for this version.
+loom {
+    noIntermediateMappings()
+}
+
+// Loom still expects a mappings dependency during configuration. An empty
+// tiny-mapping descriptor is sufficient when intermediate mappings are disabled;
+// it is generated in the ignored build directory, not shipped in the mod jar.
+def stubMappingsJar = file("${buildDir}/stub-mappings.jar")
+if (!stubMappingsJar.exists()) {
+    stubMappingsJar.parentFile.mkdirs()
+    new java.util.jar.JarOutputStream(stubMappingsJar.newOutputStream()).withCloseable { jos ->
+        jos.putNextEntry(new java.util.jar.JarEntry("mappings/mappings.tiny"))
+        jos.write("tiny\t2\t0\tofficial\tnamed\n".bytes)
+        jos.closeEntry()
+    }
+}
+
 repositories {
     mavenCentral()
     maven {
@@ -25,8 +44,7 @@ def localFlashbackJar = file('libs/flashback.jar')
 
 dependencies {
     minecraft "com.mojang:minecraft:${project.minecraft_version}"
-    // Flashback 0.43.x uses official Mojang mappings on this branch.
-    mappings loom.officialMojangMappings()
+    mappings files(stubMappingsJar)
 
     modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
     modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
