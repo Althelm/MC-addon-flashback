@@ -10,6 +10,7 @@ import time
 from pathlib import Path
 
 MARKER = "Flashback Cinematic Tools initialized"
+SELF_TEST_MARKER = "Flashback Cinematic Tools orbit roll self-test passed"
 FATAL = re.compile(
     r"ERROR.*(?:mixin|Mixin|flashback_cinematic)"
     r"|Error applying mixin|Failed to apply mixin"
@@ -84,7 +85,10 @@ def main():
     if initialized_at is None:
         print("Runtime validation failed: initialization marker was not found", file=sys.stderr)
         return 1
-    print("Runtime validation passed: the real client loaded the addon without a fatal mixin error")
+    if SELF_TEST_MARKER not in text:
+        print("Runtime validation failed: orbit roll self-test marker was not found", file=sys.stderr)
+        return 1
+    print("Runtime validation passed: the real client loaded the addon and verified native orbit roll")
     return 0
 
 
