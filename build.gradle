@@ -1,5 +1,6 @@
 plugins {
-    id 'fabric-loom' version "${loom_version}"
+    // Native no-remap mode for unobfuscated Minecraft 26.x.
+    id 'net.fabricmc.fabric-loom' version "${loom_version}"
 }
 
 version = project.mod_version
@@ -7,25 +8,6 @@ group = 'ru.flashback.cinematic'
 
 base {
     archivesName = 'flashback-cinematic'
-}
-
-// Minecraft 26.3 is published directly in the Mojang namespace. Loom must not
-// try to resolve the old intermediary/Mojang mapping layers for this version.
-loom {
-    noIntermediateMappings()
-}
-
-// Loom still expects a mappings dependency during configuration. An empty
-// tiny-mapping descriptor is sufficient when intermediate mappings are disabled;
-// it is generated in the ignored build directory, not shipped in the mod jar.
-def stubMappingsJar = file("${buildDir}/stub-mappings.jar")
-if (!stubMappingsJar.exists()) {
-    stubMappingsJar.parentFile.mkdirs()
-    new java.util.jar.JarOutputStream(stubMappingsJar.newOutputStream()).withCloseable { jos ->
-        jos.putNextEntry(new java.util.jar.JarEntry("mappings/mappings.tiny"))
-        jos.write("tiny\t2\t0\tofficial\tnamed\n".bytes)
-        jos.closeEntry()
-    }
 }
 
 repositories {
@@ -44,24 +26,23 @@ def localFlashbackJar = file('libs/flashback.jar')
 
 dependencies {
     minecraft "com.mojang:minecraft:${project.minecraft_version}"
-    mappings files(stubMappingsJar)
 
-    modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
-    modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
+    implementation "net.fabricmc:fabric-loader:${project.loader_version}"
+    implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
 
     // Flashback is supplied by the player at runtime. A local jar is useful for
     // offline builds and guarantees that the compile API matches the installed mod.
     if (localFlashbackJar.exists()) {
-        modCompileOnly files(localFlashbackJar)
+        compileOnly files(localFlashbackJar)
         // Make the real host mod available to runClient without bundling it in
         // the addon jar. The player still supplies Flashback at runtime.
-        modLocalRuntime files(localFlashbackJar)
+        localRuntime files(localFlashbackJar)
     } else {
         def flashbackDependency = "maven.modrinth:4das1Fjq:${project.flashback_version}"
-        modCompileOnly(flashbackDependency) {
+        compileOnly(flashbackDependency) {
             transitive = false
         }
-        modRuntimeOnly(flashbackDependency) {
+        localRuntime(flashbackDependency) {
             transitive = false
         }
     }
@@ -86,13 +67,6 @@ java {
     sourceCompatibility = JavaVersion.VERSION_25
     targetCompatibility = JavaVersion.VERSION_25
     withSourcesJar()
-}
-
-// Minecraft 26.3 is unobfuscated and has no intermediary namespace. Loom's
-// source-jar remapper still defaults to intermediary, so omit only that
-// optional artifact; the distributable classes jar is still remapped by remapJar.
-tasks.named('remapSourcesJar') {
-    enabled = false
 }
 
 tasks.withType(JavaCompile).configureEach {
