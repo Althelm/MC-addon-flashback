@@ -8,6 +8,7 @@ package ru.flashback.cinematic;
 public final class ExportMixinSmokeTest {
     private static final String[] TARGETS = {
             "com.moulberry.flashback.editor.ui.windows.StartExportWindow",
+            "com.moulberry.flashback.editor.ui.windows.ExportDoneWindow",
             "com.moulberry.flashback.editor.ui.windows.ExportQueueWindow",
             "com.moulberry.flashback.editor.ui.windows.ExportScreenshotWindow"
     };

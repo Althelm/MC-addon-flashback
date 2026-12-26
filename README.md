@@ -42,7 +42,7 @@ For an offline build, or to compile against the exact jar installed in your game
 The addon jar is written to:
 
 ```text
-build/libs/flashback-cinematic-1.3.2.jar
+build/libs/flashback-cinematic-1.3.3.jar
 ```
 
 Minecraft 26.3 is unobfuscated, so the build uses Loom's native no-remap mode rather than intermediary mappings. CI runs the JUnit geometry tests, validates the produced jar and Java 25 bytecode, and launches the real client with that packaged jar under a virtual display to check addon initialization and mixin loading. The CI artifact includes the jars, JUnit XML reports, and client smoke-test log.
@@ -59,6 +59,8 @@ Minecraft 26.3 is unobfuscated, so the build uses Loom's native no-remap mode ra
 ## Compatibility note
 
 Version 1.3.2 moves **Рендер с шейдерами** from **Visuals → World** to **Export Video → Capture options** and **Export Screenshot**, so the control is next to the export settings it affects.
+
+Version 1.3.3 handles shader-rendered **Start All** queues with one shader-loading delay at the start. Subsequent jobs drain natively without repeating that delay. Intermediate completion popups are suppressed while another queued job is running or waiting; the final job’s completion popup remains.
 
 Flashback does not expose a stable public addon API for these internals. This addon uses mixins into the 0.50.0 camera, editor-state, keyframe, Visuals, replay-overlay, and export-window classes. The orbit mixins add roll to Flashback's existing native orbit keyframe/change and JSON adapter, preserving native interpolation, camera-path rendering, history, autosave, and export. A small compatibility hook also keeps native `track_entity` keyframes serializable. Shader-mod APIs are accessed reflectively and are optional; the addon does not bundle Iris or OptiFine.
 

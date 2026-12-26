@@ -33,12 +33,13 @@ public final class ShaderRenderTools {
     private static final ArrayDeque<PendingExport> pendingExports = new ArrayDeque<>();
     private static PendingExport delayingExport;
     private static long delayStartedNanos;
-    private static boolean resumeQueueAfterPending;
+    private static boolean queueSessionActive;
+    private static boolean queueShaderDelayHandled;
 
     private ShaderRenderTools() {
     }
 
-    private record PendingExport(ExportJob job, boolean delay) {
+    private record PendingExport(ExportJob job, boolean delay, boolean queueJob) {
     }
 
     /** The checkbox is available only with one of the requested shader mods. */
@@ -80,6 +81,10 @@ public final class ShaderRenderTools {
      * windows. Non-shader exports retain the original immediate behaviour.
      */
     public static void requestExport(ExportJob job) {
+        requestExport(job, false);
+    }
+
+    private static void requestExport(ExportJob job, boolean queueJob) {
         if (job == null) {
             return;
         }
@@ -88,10 +93,13 @@ public final class ShaderRenderTools {
         boolean busy = Flashback.EXPORT_JOB != null || delayingExport != null || !pendingExports.isEmpty();
         if (!delay && !busy) {
             Flashback.EXPORT_JOB = job;
+            if (queueJob) {
+                ExportJobQueue.drainingQueue = true;
+            }
             return;
         }
 
-        PendingExport pending = new PendingExport(job, delay);
+        PendingExport pending = new PendingExport(job, delay, queueJob);
         if (!busy && delay) {
             beginDelay(pending);
         } else {
@@ -106,37 +114,67 @@ public final class ShaderRenderTools {
      * first job. The remaining jobs stay in ExportJobQueue and resume afterwards.
      */
     public static void interceptQueuedExport() {
+        resetQueueSessionIfIdle();
         if (!ExportJobQueue.drainingQueue
                 || Flashback.EXPORT_JOB != null
                 || ExportJobQueue.queuedJobs.isEmpty()) {
             return;
         }
 
+        if (!queueSessionActive) {
+            // A queue is special only when at least one of its jobs uses shaders.
+            // Looking ahead also covers a shader job queued after ordinary jobs.
+            boolean shaderQueue = false;
+            for (ExportSettings queuedSettings : ExportJobQueue.queuedJobs) {
+                if (shouldDelay(queuedSettings)) {
+                    shaderQueue = true;
+                    break;
+                }
+            }
+            if (!shaderQueue) {
+                return;
+            }
+            queueSessionActive = true;
+            queueShaderDelayHandled = false;
+        }
+        if (queueShaderDelayHandled) {
+            // The first shader job already paid the one-time queue delay.
+            // Let Flashback's native queue drain the remaining jobs.
+            return;
+        }
+
         ExportSettings settings = ExportJobQueue.queuedJobs.get(0);
         if (!shouldDelay(settings)) {
+            // Ordinary jobs before the first shader job keep their native path.
             return;
         }
 
         ExportJob job = new ExportJob(settings);
         ExportJobQueue.queuedJobs.remove(0);
         ExportJobQueue.drainingQueue = false;
-        resumeQueueAfterPending = true;
-        requestExport(job);
+        queueShaderDelayHandled = true;
+        requestExport(job, true);
     }
 
     /** Called at the start of each client tick, before Flashback's runTick mixin. */
     public static void tick(Minecraft minecraft) {
+        resetQueueSessionIfIdle();
         if (Flashback.EXPORT_JOB != null) {
             return;
         }
 
         if (delayingExport != null) {
             if (System.nanoTime() - delayStartedNanos >= SHADER_LOAD_DELAY_NANOS) {
-                ExportJob job = delayingExport.job;
+                PendingExport completed = delayingExport;
                 delayingExport = null;
                 // This is the only point at which a delayed job becomes visible
                 // to Flashback's actual export runner.
-                Flashback.EXPORT_JOB = job;
+                Flashback.EXPORT_JOB = completed.job;
+                if (completed.queueJob) {
+                    // Hand the rest of this queue back to Flashback now. Its next
+                    // runTick will start the following job without another delay.
+                    ExportJobQueue.drainingQueue = true;
+                }
             }
             return;
         }
@@ -147,14 +185,29 @@ public final class ShaderRenderTools {
                 beginDelay(next);
             } else {
                 Flashback.EXPORT_JOB = next.job;
+                if (next.queueJob) {
+                    ExportJobQueue.drainingQueue = true;
+                }
             }
             return;
         }
+    }
 
-        if (resumeQueueAfterPending) {
-            resumeQueueAfterPending = false;
-            ExportJobQueue.drainingQueue = true;
+    private static void resetQueueSessionIfIdle() {
+        if (Flashback.EXPORT_JOB != null || delayingExport != null || !pendingExports.isEmpty()) {
+            return;
         }
+        if (ExportJobQueue.queuedJobs.isEmpty() || !ExportJobQueue.drainingQueue) {
+            queueSessionActive = false;
+            queueShaderDelayHandled = false;
+        }
+    }
+
+    /** Suppresses only intermediate result popups while a shader queue continues. */
+    public static boolean shouldSuppressExportDoneWindow() {
+        resetQueueSessionIfIdle();
+        return queueSessionActive && ExportJobQueue.drainingQueue
+                && (!ExportJobQueue.queuedJobs.isEmpty() || delayingExport != null || !pendingExports.isEmpty());
     }
 
     private static void beginDelay(PendingExport pending) {

@@ -7,6 +7,7 @@
     "CameraOrbitChangeMixin",
     "CameraOrbitKeyframeMixin",
     "CameraOrbitTypeAdapterMixin",
+    "ExportDoneWindowMixin",
     "ExportQueueWindowMixin",
     "ExportScreenshotWindowMixin",
     "KeyframeTypeAdapterMixin",
