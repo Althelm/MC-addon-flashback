@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "id": "flashback_cinematic",
+  "version": "${version}",
+  "name": "Flashback Cinematic Tools",
+  "description": "Orbit, weather and keyboard camera-roll tools for the Flashback replay editor",
+  "authors": [
+    "Flashback Cinematic Tools contributors"
+  ],
+  "license": "MIT",
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      "ru.flashback.cinematic.FlashbackCinematic"
+    ]
+  },
+  "mixins": [
+    "flashback-cinematic.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": ">=0.19.5",
+    "minecraft": ">=26.3 <26.4",
+    "java": ">=25",
+    "fabric-api": ">=0.161.0 <0.162.0",
+    "flashback": ">=0.43.6 <0.43.7"
+  }
+}

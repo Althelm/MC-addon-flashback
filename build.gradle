@@ -1,0 +1,62 @@
+plugins {
+    id 'fabric-loom' version '1.15-SNAPSHOT'
+}
+
+version = project.mod_version
+group = 'ru.flashback.cinematic'
+
+base {
+    archivesName = 'flashback-cinematic'
+}
+
+repositories {
+    mavenCentral()
+    maven {
+        name = 'Fabric'
+        url = 'https://maven.fabricmc.net/'
+    }
+    maven {
+        name = 'Modrinth'
+        url = 'https://api.modrinth.com/maven'
+    }
+}
+
+def localFlashbackJar = file('libs/flashback.jar')
+
+dependencies {
+    minecraft "com.mojang:minecraft:${project.minecraft_version}"
+    // Flashback 0.43.x uses official Mojang mappings on this branch.
+    mappings loom.officialMojangMappings()
+
+    modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
+    modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
+
+    // Flashback is supplied by the player at runtime. A local jar is useful for
+    // offline builds and guarantees that the compile API matches the installed mod.
+    if (localFlashbackJar.exists()) {
+        modCompileOnly files(localFlashbackJar)
+    } else {
+        modCompileOnly("maven.modrinth:4das1Fjq:${project.flashback_version}") {
+            transitive = false
+        }
+    }
+}
+
+processResources {
+    inputs.property 'version', project.version
+    filesMatching('fabric.mod.json') {
+        expand version: project.version
+    }
+}
+
+java {
+    toolchain.languageVersion.set(JavaLanguageVersion.of(25))
+    sourceCompatibility = JavaVersion.VERSION_25
+    targetCompatibility = JavaVersion.VERSION_25
+    withSourcesJar()
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.release = 25
+    options.encoding = 'UTF-8'
+}

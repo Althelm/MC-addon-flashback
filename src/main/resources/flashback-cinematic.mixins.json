@@ -1,0 +1,16 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "ru.flashback.cinematic.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "CameraRotationMixin",
+    "KeyframeTypeAdapterMixin",
+    "ReplayUIMixin",
+    "ReplayVisualsMixin",
+    "VisualsWindowMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}
