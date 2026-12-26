@@ -1,6 +1,7 @@
 package ru.flashback.cinematic;
 
 import com.moulberry.flashback.Flashback;
+import com.moulberry.flashback.editor.ui.ImGuiHelper;
 import com.moulberry.flashback.exporting.ExportJob;
 import com.moulberry.flashback.exporting.ExportJobQueue;
 import com.moulberry.flashback.exporting.ExportSettings;
@@ -46,7 +47,7 @@ public final class ShaderRenderTools {
         return loader.isModLoaded("iris") || loader.isModLoaded("optifine");
     }
 
-    /** Called from VisualsWindow's World/rendering section. */
+    /** Called from the video and screenshot export windows' capture options. */
     public static void renderCheckbox() {
         if (!isShaderModInstalled()) {
             return;
@@ -62,6 +63,7 @@ public final class ShaderRenderTools {
             access.flashbackCinematic$setShaderRenderingEnabled(!enabled);
             state.markDirty();
         }
+        ImGuiHelper.tooltip(I18n.get("flashback_cinematic.render_with_shaders_hint"));
     }
 
     /** Returns whether this particular export captured the shader option. */
