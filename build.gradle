@@ -74,6 +74,13 @@ java {
     withSourcesJar()
 }
 
+// Minecraft 26.3 is unobfuscated and has no intermediary namespace. Loom's
+// source-jar remapper still defaults to intermediary, so omit only that
+// optional artifact; the distributable classes jar is still remapped by remapJar.
+tasks.named('remapSourcesJar') {
+    enabled = false
+}
+
 tasks.withType(JavaCompile).configureEach {
     options.release = 25
     options.encoding = 'UTF-8'
