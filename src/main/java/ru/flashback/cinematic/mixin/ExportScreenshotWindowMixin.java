@@ -7,16 +7,9 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Redirect;
 import ru.flashback.cinematic.ShaderRenderTools;
 
-/**
- * Covers all three Flashback export entry points, including assignments made in
- * asynchronous file-dialog lambdas (hence the wildcard method selector).
- */
-@Mixin(targets = {
-        "com.moulberry.flashback.editor.ui.windows.StartExportWindow",
-        "com.moulberry.flashback.editor.ui.windows.ExportScreenshotWindow",
-        "com.moulberry.flashback.editor.ui.windows.ExportQueueWindow"
-}, remap = false)
-public abstract class ExportJobStartMixin {
+/** Applies the same shader-loading gate to screenshot exports. */
+@Mixin(value = com.moulberry.flashback.editor.ui.windows.ExportScreenshotWindow.class, remap = false)
+public abstract class ExportScreenshotWindowMixin {
     @Redirect(
             method = "*",
             at = @At(
