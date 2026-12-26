@@ -8,7 +8,7 @@ Unofficial client-side Fabric addon for **Minecraft 26.3** and **Flashback 0.50.
 - **Camera roll on the timeline:** **Q/E** adjusts Flashback's native camera roll by 1 degree, **Shift+Q/E** by 5 degrees, and holding repeats the adjustment. If a camera or orbit keyframe exists at the playhead, its native `roll` is updated too. The native keyframe editor also exposes **Roll** for orbit keyframes, so roll can be animated, interpolated, undone/redone, saved, and exported like position and rotation.
 - **Weather:** clear, rain, thunder, snow, overcast, or restore the recording's weather (`NONE` override).
 - **Reels / TikTok / Shorts guide:** enable a centered **9:16 crop guide** inside the current 16:9 viewport, with thirds, center, or both sets of lines. It is an editor-only composition aid and does not change export dimensions.
-- **Shader-aware rendering:** when Iris or OptiFine is installed, **Export Video → Capture options** and **Export Screenshot** include **Рендер с шейдерами** (**Render with shaders**). The setting is saved with the replay and copied into each video, screenshot, and queued export. Starting a shader-enabled video, screenshot, or queued export enables the shader pack where the installed mod exposes a supported API, then waits ten seconds before handing the job to Flashback's actual renderer. During that wait the screen shows exactly **Производится включение шейдеров**. Video, screenshot, single-queue, and **Start All** paths are all gated; ordinary non-shader exports keep their existing behavior.
+- **Shader-aware rendering:** when Iris or OptiFine is installed, **Export Video → Capture options** and **Export Screenshot** include **Рендер с шейдерами** (**Render with shaders**). The setting is saved with the replay and copied into each video, screenshot, and queued export. Starting a shader-enabled video, screenshot, or queued export enables the shader pack where the installed mod exposes a supported API, then waits ten seconds before handing the job to Flashback's actual renderer. During that wait the screen shows exactly **Производится включение шейдеров**. Video, screenshot, single-queue, and **Start All** paths are all gated; ordinary non-shader exports keep their existing behavior. Shaders are switched off automatically after a single shader export or after the last job in a queue, while remaining enabled between queued jobs.
 
 Orbit and roll actions use Flashback's normal keyframe tracks and undo/redo history. If the requested orbit duration extends past the recording, the second keyframe is placed at the recording end.
 
@@ -42,7 +42,7 @@ For an offline build, or to compile against the exact jar installed in your game
 The addon jar is written to:
 
 ```text
-build/libs/flashback-cinematic-1.3.3.jar
+build/libs/flashback-cinematic-1.3.4.jar
 ```
 
 Minecraft 26.3 is unobfuscated, so the build uses Loom's native no-remap mode rather than intermediary mappings. CI runs the JUnit geometry tests, validates the produced jar and Java 25 bytecode, and launches the real client with that packaged jar under a virtual display to check addon initialization and mixin loading. The CI artifact includes the jars, JUnit XML reports, and client smoke-test log.
@@ -61,6 +61,8 @@ Minecraft 26.3 is unobfuscated, so the build uses Loom's native no-remap mode ra
 Version 1.3.2 moves **Рендер с шейдерами** from **Visuals → World** to **Export Video → Capture options** and **Export Screenshot**, so the control is next to the export settings it affects.
 
 Version 1.3.3 handles shader-rendered **Start All** queues with one shader-loading delay at the start. Subsequent jobs drain natively without repeating that delay. Intermediate completion popups are suppressed while another queued job is running or waiting; the final job’s completion popup remains.
+
+Version 1.3.4 automatically disables Iris or OptiFine shaders after a single shader-enabled export and after the final job of a queue. Shaders stay enabled between queued jobs so they are not repeatedly reloaded.
 
 Flashback does not expose a stable public addon API for these internals. This addon uses mixins into the 0.50.0 camera, editor-state, keyframe, Visuals, replay-overlay, and export-window classes. The orbit mixins add roll to Flashback's existing native orbit keyframe/change and JSON adapter, preserving native interpolation, camera-path rendering, history, autosave, and export. A small compatibility hook also keeps native `track_entity` keyframes serializable. Shader-mod APIs are accessed reflectively and are optional; the addon does not bundle Iris or OptiFine.
 

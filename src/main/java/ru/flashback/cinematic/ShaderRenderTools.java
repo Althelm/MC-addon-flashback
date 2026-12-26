@@ -35,6 +35,7 @@ public final class ShaderRenderTools {
     private static long delayStartedNanos;
     private static boolean queueSessionActive;
     private static boolean queueShaderDelayHandled;
+    private static boolean shaderRenderSessionActive;
 
     private ShaderRenderTools() {
     }
@@ -210,8 +211,29 @@ public final class ShaderRenderTools {
                 && (!ExportJobQueue.queuedJobs.isEmpty() || delayingExport != null || !pendingExports.isEmpty());
     }
 
+    /**
+     * Called after ExportJob.run() and its cleanup have finished. Keep shaders
+     * enabled between jobs in an active queue, but turn them off after the last
+     * job or after a single shader-enabled export.
+     */
+    public static void onExportFinished(ExportJob job) {
+        boolean shaderExport = shaderRenderSessionActive || (job != null && shouldDelay(job.getSettings()));
+        boolean anotherExportPending = delayingExport != null
+                || !pendingExports.isEmpty()
+                || (ExportJobQueue.drainingQueue && !ExportJobQueue.queuedJobs.isEmpty());
+        if (!shaderExport || anotherExportPending) {
+            return;
+        }
+
+        shaderRenderSessionActive = false;
+        queueSessionActive = false;
+        queueShaderDelayHandled = false;
+        disableShaders();
+    }
+
     private static void beginDelay(PendingExport pending) {
         delayingExport = pending;
+        shaderRenderSessionActive = true;
         enableShaders();
         // Iris and OptiFine reload synchronously. Start the visible grace period
         // after that call so a slow shader compile cannot consume the whole wait.
@@ -262,6 +284,19 @@ public final class ShaderRenderTools {
         }
     }
 
+    private static void disableShaders() {
+        try {
+            FabricLoader loader = FabricLoader.getInstance();
+            if (loader.isModLoaded("iris")) {
+                disableIris();
+            } else if (loader.isModLoaded("optifine")) {
+                disableOptiFine();
+            }
+        } catch (Exception | LinkageError throwable) {
+            FlashbackCinematic.LOGGER.error("Unable to disable shader rendering automatically", throwable);
+        }
+    }
+
     private static void enableIris() throws Exception {
         Class<?> apiClass = Class.forName("net.irisshaders.iris.api.v0.IrisApi");
         Object api = apiClass.getMethod("getInstance").invoke(null);
@@ -269,6 +304,15 @@ public final class ShaderRenderTools {
         Class<?> configApi = Class.forName("net.irisshaders.iris.api.v0.IrisApiConfig");
         Method apply = configApi.getMethod("setShadersEnabledAndApply", boolean.class);
         apply.invoke(config, true);
+    }
+
+    private static void disableIris() throws Exception {
+        Class<?> apiClass = Class.forName("net.irisshaders.iris.api.v0.IrisApi");
+        Object api = apiClass.getMethod("getInstance").invoke(null);
+        Object config = apiClass.getMethod("getConfig").invoke(api);
+        Class<?> configApi = Class.forName("net.irisshaders.iris.api.v0.IrisApiConfig");
+        Method apply = configApi.getMethod("setShadersEnabledAndApply", boolean.class);
+        apply.invoke(config, false);
     }
 
     private static void enableOptiFine() throws Exception {
@@ -294,6 +338,23 @@ public final class ShaderRenderTools {
         Class<?> config = Class.forName("net.optifine.Config");
         Method setEnabled = config.getMethod("setShadersEnabled", boolean.class);
         setEnabled.invoke(null, true);
+    }
+
+    private static void disableOptiFine() throws Exception {
+        try {
+            Class<?> shaders = Class.forName("net.optifine.shaders.Shaders");
+            Method setPack = shaders.getMethod("setShaderPack", String.class);
+            // OptiFine's getShaderPack(String) recognizes the uppercase OFF
+            // sentinel case-sensitively after trimming the supplied name.
+            setPack.invoke(null, "OFF");
+            return;
+        } catch (ClassNotFoundException | NoSuchMethodException ignored) {
+            // Fall back to the configuration API used by some OptiFine builds.
+        }
+
+        Class<?> config = Class.forName("net.optifine.Config");
+        Method setEnabled = config.getMethod("setShadersEnabled", boolean.class);
+        setEnabled.invoke(null, false);
     }
 
     private static boolean isUsableShaderPack(String packName) {
