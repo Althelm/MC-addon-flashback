@@ -8,6 +8,7 @@ Unofficial client-side Fabric addon for **Minecraft 26.3** and **Flashback 0.50.
 - **Camera roll on the timeline:** **Q/E** adjusts Flashback's native camera roll by 1 degree, **Shift+Q/E** by 5 degrees, and holding repeats the adjustment. If a camera or orbit keyframe exists at the playhead, its native `roll` is updated too. The native keyframe editor also exposes **Roll** for orbit keyframes, so roll can be animated, interpolated, undone/redone, saved, and exported like position and rotation.
 - **Weather:** clear, rain, thunder, snow, overcast, or restore the recording's weather (`NONE` override).
 - **Reels / TikTok / Shorts guide:** enable a centered **9:16 crop guide** inside the current 16:9 viewport, with thirds, center, or both sets of lines. It is an editor-only composition aid and does not change export dimensions.
+- **Shader-aware rendering:** when Iris or OptiFine is installed, **Visuals → World** includes **рендер с шейдерами** (**Render with shaders**). The setting is saved with the replay and copied into its export settings. Starting a shader-enabled video, screenshot, or queued export enables the shader pack where the installed mod exposes a supported API, then waits ten seconds before handing the job to Flashback's actual renderer. During that wait the screen shows exactly **Производится включение шейдеров**. Video, screenshot, single-queue, and **Start All** paths are all gated; ordinary non-shader exports keep their existing behavior.
 
 Orbit and roll actions use Flashback's normal keyframe tracks and undo/redo history. If the requested orbit duration extends past the recording, the second keyframe is placed at the recording end.
 
@@ -41,7 +42,7 @@ For an offline build, or to compile against the exact jar installed in your game
 The addon jar is written to:
 
 ```text
-build/libs/flashback-cinematic-1.2.0.jar
+build/libs/flashback-cinematic-1.3.0.jar
 ```
 
 Minecraft 26.3 is unobfuscated, so the build uses Loom's native no-remap mode rather than intermediary mappings. CI runs the JUnit geometry tests, validates the produced jar and Java 25 bytecode, and launches the real client with that packaged jar under a virtual display to check addon initialization and mixin loading. The CI artifact includes the jars, JUnit XML reports, and client smoke-test log.
@@ -51,13 +52,13 @@ Minecraft 26.3 is unobfuscated, so the build uses Loom's native no-remap mode ra
 1. Back up your Flashback replay editor states.
 2. Install Fabric API, Flashback, and this addon jar in the same Minecraft 26.3 client instance.
 3. Open a replay and open **Visuals**.
-4. Find **Cinematic Tools (addon)** near the bottom of that window.
+4. Find **Cinematic Tools (addon)** near the bottom of that window. With Iris or OptiFine installed, use **World → рендер с шейдерами** to request shader rendering for exports.
 5. Set the playhead, choose **Orbit from current camera**, or use Q/E for native roll. Open a camera/orbit keyframe in **Timeline** to edit its roll directly.
 6. For Reels, TikTok, or Shorts, enable **Show centered 9:16 crop guide** and choose **Thirds**, **Center**, or **Both**. The guide stays centered in the current 16:9 viewport and is not included in exports.
 
 ## Compatibility note
 
-Flashback does not expose a stable public addon API for these internals. This addon uses mixins into the 0.50.0 camera, editor-state, keyframe, and Visuals classes. The orbit mixins add roll to Flashback's existing native orbit keyframe/change and JSON adapter, preserving native interpolation, camera-path rendering, history, autosave, and export. A small compatibility hook also keeps native `track_entity` keyframes serializable.
+Flashback does not expose a stable public addon API for these internals. This addon uses mixins into the 0.50.0 camera, editor-state, keyframe, Visuals, replay-overlay, and export-window classes. The orbit mixins add roll to Flashback's existing native orbit keyframe/change and JSON adapter, preserving native interpolation, camera-path rendering, history, autosave, and export. A small compatibility hook also keeps native `track_entity` keyframes serializable. Shader-mod APIs are accessed reflectively and are optional; the addon does not bundle Iris or OptiFine.
 
 ## License
 
