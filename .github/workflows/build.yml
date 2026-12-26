@@ -24,6 +24,8 @@ jobs:
           cache: gradle
 
       - name: Download and verify Flashback 0.50.0
+        env:
+          EXPECTED_SHA512: 0b1aec8e2374a026f9066f4fd3d296e291223a49b5f5c4b9472ddf9fdfb2e92f13f278b8af70c25456ff57ce96606b3c53ef03b8c15a7de32c31c7aa1c16606a
         run: |
           python3 - <<'PY'
           import hashlib
