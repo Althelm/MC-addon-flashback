@@ -157,8 +157,10 @@ public final class ShaderRenderTools {
 
     private static void beginDelay(PendingExport pending) {
         delayingExport = pending;
-        delayStartedNanos = System.nanoTime();
         enableShaders();
+        // Iris and OptiFine reload synchronously. Start the visible grace period
+        // after that call so a slow shader compile cannot consume the whole wait.
+        delayStartedNanos = System.nanoTime();
     }
 
     /** Drawn immediately before Flashback's final ImGui.render() call. */
