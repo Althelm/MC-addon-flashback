@@ -13,6 +13,9 @@ public final class FlashbackCinematic implements ClientModInitializer {
     public void onInitializeClient() {
         ClientTickEvents.START_CLIENT_TICK.register(ShaderRenderTools::tick);
         ClientTickEvents.END_CLIENT_TICK.register(minecraft -> CinematicTools.tick(minecraft));
+        if ("1".equals(System.getenv("FLASHBACK_CINEMATIC_SMOKE_TEST"))) {
+            ExportMixinSmokeTest.run();
+        }
         LOGGER.info("Flashback Cinematic Tools initialized");
     }
 }

@@ -15,7 +15,7 @@ public abstract class ExportScreenshotWindowMixin {
             at = @At(
                     value = "FIELD",
                     target = "Lcom/moulberry/flashback/Flashback;EXPORT_JOB:Lcom/moulberry/flashback/exporting/ExportJob;",
-                    opcode = Opcodes.PUTFIELD
+                    opcode = Opcodes.PUTSTATIC
             ),
             remap = false
     )

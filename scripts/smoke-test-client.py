@@ -44,6 +44,7 @@ def main():
                 stdout=log,
                 stderr=subprocess.STDOUT,
                 start_new_session=True,
+                env=dict(os.environ, FLASHBACK_CINEMATIC_SMOKE_TEST="1"),
             )
     except OSError as error:
         print(f"Could not start client smoke test: {error}", file=sys.stderr)

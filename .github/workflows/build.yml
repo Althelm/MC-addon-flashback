@@ -77,6 +77,9 @@ jobs:
           print(f"::notice title=Flashback 0.50.0 SHA-512::{actual_sha512}")
           PY
 
+      - name: Validate Flashback jar metadata and export bytecode
+        run: python3 scripts/validate-flashback-bytecode.py libs/flashback.jar
+
       - name: Build and test with resolved dependencies
         run: ./gradlew clean build --no-daemon --stacktrace
 
