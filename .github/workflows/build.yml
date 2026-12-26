@@ -1,5 +1,8 @@
 name: Build and validate
 
+permissions:
+  contents: write
+
 on:
   push:
   workflow_dispatch:
@@ -22,7 +25,8 @@ jobs:
         env:
           EXPECTED_SHA512: 80d194d117352942ebf2bc96914e5f0f550ab857204cda5b362459110ea22a38332825ecebf5ee3fc54d4f01c72279c0a06e45f26e26b62c49015e208167242e
         run: |
-          python3 - <<'PY'
+          set +e
+          python3 - <<'PY' > ci-download.log 2>&1
           import hashlib
           import json
           import os
@@ -59,6 +63,25 @@ jobs:
           destination.write_bytes(data)
           print(f"Verified {filename}: {len(data)} bytes, SHA-512 {actual_sha512}")
           PY
+          status=$?
+          cat ci-download.log
+          exit $status
+
+      - name: Save temporary CI diagnostics
+        if: failure()
+        run: |
+          {
+            echo "Workflow run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+            echo
+            cat ci-download.log 2>/dev/null || true
+            echo
+            java -version 2>&1 || true
+          } > ci-diagnostics.txt
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add ci-diagnostics.txt
+          git commit -m 'ci: save temporary build diagnostics [skip ci]'
+          git push origin HEAD:arena/c9745d41-mc-addon-flashback
 
       - name: Build and test with resolved dependencies
         run: ./gradlew clean build --no-daemon --stacktrace
