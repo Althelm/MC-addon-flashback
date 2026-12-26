@@ -7,9 +7,12 @@
     "CameraOrbitChangeMixin",
     "CameraOrbitKeyframeMixin",
     "CameraOrbitTypeAdapterMixin",
+    "ExportJobStartMixin",
     "KeyframeTypeAdapterMixin",
+    "MinecraftShaderExportMixin",
     "ReplayUIMixin",
     "ReplayVisualsMixin",
+    "ShaderRenderUIMixin",
     "VisualsWindowMixin"
   ],
   "injectors": {

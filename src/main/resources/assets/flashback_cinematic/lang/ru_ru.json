@@ -33,5 +33,6 @@
   "flashback_cinematic.vertical_guide_center": "По центру",
   "flashback_cinematic.vertical_guide_both": "Обе",
   "flashback_cinematic.vertical_guide_hint": "Центрированная безопасная область 9:16 в текущем кадре 16:9. Только в редакторе; размеры экспорта не меняются.",
+  "flashback_cinematic.render_with_shaders": "рендер с шейдерами",
   "flashback_cinematic.action_failed": "Не удалось выполнить действие: %s"
 }

@@ -11,6 +11,7 @@ public final class FlashbackCinematic implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
+        ClientTickEvents.START_CLIENT_TICK.register(ShaderRenderTools::tick);
         ClientTickEvents.END_CLIENT_TICK.register(minecraft -> CinematicTools.tick(minecraft));
         LOGGER.info("Flashback Cinematic Tools initialized");
     }

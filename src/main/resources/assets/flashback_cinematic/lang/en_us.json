@@ -33,5 +33,6 @@
   "flashback_cinematic.vertical_guide_center": "Center",
   "flashback_cinematic.vertical_guide_both": "Both",
   "flashback_cinematic.vertical_guide_hint": "A centered 9:16 safe area inside the current 16:9 frame. Editor only; export dimensions are unchanged.",
+  "flashback_cinematic.render_with_shaders": "Render with shaders",
   "flashback_cinematic.action_failed": "Cinematic action failed: %s"
 }
