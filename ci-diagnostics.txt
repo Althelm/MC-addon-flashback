@@ -1,4 +1,4 @@
-Workflow run: https://github.com/Althelm/MC-addon-flashback/actions/runs/51972289911
+Workflow run: https://github.com/Althelm/MC-addon-flashback/actions/runs/51972420783
 
 Downloading https://services.gradle.org/distributions/gradle-9.7.1-bin.zip
 ..............10%..............20%...............30%..............40%...............50%..............60%...............70%..............80%..............90%...............100%
@@ -30,7 +30,7 @@ FAILURE: Build failed with an exception.
 
 * What went wrong:
 A problem occurred configuring root project 'flashback-cinematic'.
-> Failed to setup Minecraft, java.lang.RuntimeException: Failed to find official mojang mappings for 26.3
+> Failed to setup Minecraft, java.lang.IllegalStateException: Mod was built with a newer version of Loom (1.17.20), you are using Loom (1.15.5)
 
 * Try:
 > Run with --info or --debug option to get more log output.
@@ -207,7 +207,7 @@ org.gradle.api.ProjectConfigurationException: A problem occurred configuring roo
 	at org.gradle.launcher.daemon.server.DaemonStateCoordinator.lambda$runCommand$0(DaemonStateCoordinator.java:321)
 	at org.gradle.internal.concurrent.ExecutorPolicy$CatchAndRecordFailures.onExecute(ExecutorPolicy.java:65)
 	at org.gradle.internal.concurrent.AbstractManagedExecutor$1.run(AbstractManagedExecutor.java:47)
-Caused by: java.lang.RuntimeException: Failed to setup Minecraft, java.lang.RuntimeException: Failed to find official mojang mappings for 26.3
+Caused by: java.lang.RuntimeException: Failed to setup Minecraft, java.lang.IllegalStateException: Mod was built with a newer version of Loom (1.17.20), you are using Loom (1.15.5)
 	at net.fabricmc.loom.util.ExceptionUtil.createDescriptiveWrapper(ExceptionUtil.java:59)
 	at net.fabricmc.loom.configuration.CompileConfiguration.lambda$run$1(CompileConfiguration.java:135)
 	at net.fabricmc.loom.configuration.CompileConfiguration.lambda$afterEvaluationWithService$7(CompileConfiguration.java:487)
@@ -240,16 +240,10 @@ Caused by: java.lang.RuntimeException: Failed to setup Minecraft, java.lang.Runt
 	at org.gradle.api.internal.project.DefaultProject.stepEvaluationListener(DefaultProject.java:1577)
 	at org.gradle.configuration.project.LifecycleProjectEvaluator$NotifyAfterEvaluate.run(LifecycleProjectEvaluator.java:253)
 	... 164 more
-Caused by: java.lang.RuntimeException: Failed to find official mojang mappings for 26.3
-	at net.fabricmc.loom.configuration.providers.mappings.mojmap.MojangMappingsSpec.createLayer(MojangMappingsSpec.java:48)
-	at net.fabricmc.loom.configuration.providers.mappings.mojmap.MojangMappingsSpec.createLayer(MojangMappingsSpec.java:36)
-	at net.fabricmc.loom.configuration.providers.mappings.LayeredMappingsProcessor.resolveLayers(LayeredMappingsProcessor.java:62)
-	at net.fabricmc.loom.configuration.providers.mappings.LayeredMappingsFactory.resolve(LayeredMappingsFactory.java:100)
-	at net.fabricmc.loom.configuration.providers.mappings.LayeredMappingsFactory.evaluate(LayeredMappingsFactory.java:84)
-	at net.fabricmc.loom.configuration.providers.mappings.LayeredMappingsFactory.afterEvaluate(LayeredMappingsFactory.java:72)
-	at net.fabricmc.loom.configuration.CompileConfiguration.setupMinecraft(CompileConfiguration.java:189)
-	at net.fabricmc.loom.configuration.CompileConfiguration.lambda$run$1(CompileConfiguration.java:127)
-	... 193 more
+Caused by: java.lang.IllegalStateException: Mod was built with a newer version of Loom (1.17.20), you are using Loom (1.15.5)
+	at net.fabricmc.loom.configuration.mods.ArtifactMetadata.validateLoomVersion(ArtifactMetadata.java:115)
+	at net.fabricmc.loom.configuration.mods.ArtifactMetadata.create(ArtifactMetadata.java:80)
+	at net.fabricmc.loom.configuration.mods.ModConfigurationRemapper.lambda$getMetadata$7(ModConfigurationRemapper.java:241)
 
 
 Deprecated Gradle features were used in this build, making it incompatible with Gradle 10.
@@ -258,4 +252,4 @@ You can use '--warning-mode all' to show the individual deprecation warnings and
 
 For more on this, please refer to https://docs.gradle.org/9.7.1/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
 
-BUILD FAILED in 16s
+BUILD FAILED in 29s
