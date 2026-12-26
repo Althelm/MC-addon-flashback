@@ -72,6 +72,7 @@ jobs:
               with Path(summary_name).open("a") as summary:
                   summary.write(f"Flashback 0.50.0 SHA-512: `{actual_sha512}`\n")
           print(f"Verified {filename}: {len(data)} bytes, SHA-512 {actual_sha512}")
+          print(f"::notice title=Flashback 0.50.0 SHA-512::{actual_sha512}")
           PY
 
       - name: Build and test with resolved dependencies
