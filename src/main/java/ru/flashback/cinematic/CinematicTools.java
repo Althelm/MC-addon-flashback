@@ -21,8 +21,10 @@ import net.minecraft.client.resources.language.I18n;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3d;
-import org.lwjgl.glfw.GLFW;
+import org.lwjgl.sdl.SDLKeyboard;
+import org.lwjgl.sdl.SDLScancode;
 
+import java.nio.ByteBuffer;
 import java.util.UUID;
 
 /** UI and input handling for the addon. All scene changes use Flashback's own types. */
@@ -62,22 +64,21 @@ public final class CinematicTools {
             return;
         }
 
-        long window = minecraft.getWindow().handle();
-        if (window == 0L) {
+        ByteBuffer keyboardState = SDLKeyboard.SDL_GetKeyboardState();
+        if (keyboardState == null) {
             resetRollInput();
             return;
         }
-
-        boolean qDown = GLFW.glfwGetKey(window, GLFW.GLFW_KEY_Q) == GLFW.GLFW_PRESS;
-        boolean eDown = GLFW.glfwGetKey(window, GLFW.GLFW_KEY_E) == GLFW.GLFW_PRESS;
+        boolean qDown = keyboardState.get(SDLScancode.SDL_SCANCODE_Q) != 0;
+        boolean eDown = keyboardState.get(SDLScancode.SDL_SCANCODE_E) != 0;
         int direction = qDown == eDown ? 0 : (qDown ? -1 : 1);
         if (direction == 0) {
             resetRollInput();
             return;
         }
 
-        boolean shiftDown = GLFW.glfwGetKey(window, GLFW.GLFW_KEY_LEFT_SHIFT) == GLFW.GLFW_PRESS
-                || GLFW.glfwGetKey(window, GLFW.GLFW_KEY_RIGHT_SHIFT) == GLFW.GLFW_PRESS;
+        boolean shiftDown = keyboardState.get(SDLScancode.SDL_SCANCODE_LSHIFT) != 0
+                || keyboardState.get(SDLScancode.SDL_SCANCODE_RSHIFT) != 0;
         long now = System.nanoTime();
         boolean newPress = direction != lastRollDirection;
         if (newPress || now >= nextRollRepeatNanos) {
