@@ -1,7 +1,6 @@
 package ru.flashback.cinematic;
 
 import com.moulberry.flashback.Flashback;
-import com.moulberry.flashback.editor.ui.ReplayUI;
 import com.moulberry.flashback.exporting.ExportJob;
 import com.moulberry.flashback.exporting.ExportJobQueue;
 import com.moulberry.flashback.exporting.ExportSettings;
@@ -198,7 +197,7 @@ public final class ShaderRenderTools {
             } else if (loader.isModLoaded("optifine")) {
                 enableOptiFine();
             }
-        } catch (Throwable throwable) {
+        } catch (Exception | LinkageError throwable) {
             // A shader mod must not make an otherwise valid export unstartable.
             // The ten-second gate still applies, and the error is visible in the
             // client log for diagnosis.
@@ -216,11 +215,50 @@ public final class ShaderRenderTools {
     }
 
     private static void enableOptiFine() throws Exception {
+        // OptiFine does not have one stable public API across releases. Newer
+        // builds commonly expose Shaders.setShaderPack(String), while some
+        // expose Config.setShadersEnabled(boolean) instead.
+        try {
+            Class<?> shaders = Class.forName("net.optifine.shaders.Shaders");
+            Method getName = shaders.getMethod("getShaderPackName");
+            String packName = (String) getName.invoke(null);
+            if (!isUsableShaderPack(packName)) {
+                packName = firstAvailableShaderPack(shaders);
+            }
+            if (packName != null) {
+                Method setPack = shaders.getMethod("setShaderPack", String.class);
+                setPack.invoke(null, packName);
+                return;
+            }
+        } catch (ClassNotFoundException | NoSuchMethodException ignored) {
+            // Try the other OptiFine API below.
+        }
+
         Class<?> config = Class.forName("net.optifine.Config");
-        // OptiFine builds which expose this API can be toggled without opening
-        // their shader screen. Newer/older builds may not expose it; in that
-        // case their already-selected shader pack remains under user control.
         Method setEnabled = config.getMethod("setShadersEnabled", boolean.class);
         setEnabled.invoke(null, true);
+    }
+
+    private static boolean isUsableShaderPack(String packName) {
+        if (packName == null || packName.isBlank()) {
+            return false;
+        }
+        return !packName.equalsIgnoreCase("off")
+                && !packName.equalsIgnoreCase("(off)")
+                && !packName.equalsIgnoreCase("debug");
+    }
+
+    private static String firstAvailableShaderPack(Class<?> shaders) throws Exception {
+        Method listMethod = shaders.getMethod("listOfShaders");
+        Object listed = listMethod.invoke(null);
+        if (listed instanceof Iterable<?> packs) {
+            for (Object pack : packs) {
+                if (pack instanceof String name && isUsableShaderPack(name)
+                        && !name.equalsIgnoreCase("(internal)")) {
+                    return name;
+                }
+            }
+        }
+        return null;
     }
 }
