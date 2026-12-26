@@ -4,15 +4,14 @@ Unofficial client-side Fabric addon for **Minecraft 26.3** and **Flashback 0.50.
 
 ## Features
 
-- **Fixed-point orbit:** choose a radius, duration, and center, then create two native `camera_orbit` keyframes. **Use look point** fills the center in front of the current replay camera.
-- **Entity orbit:** right-click an entity in the replay to fill its UUID, or paste a UUID manually. With an empty UUID field, the addon uses the current selection or a non-player camera target. It creates native `track_entity` keyframes using the entity ROOT anchor, so the orbit follows a moving entity.
+- **Automatic camera orbit:** set a radius and duration, then choose **Orbit from current camera**. The addon starts at the current replay camera and automatically places the orbit center one radius ahead of its view. It creates two native `camera_orbit` keyframes; no center, entity UUID, yaw, pitch, or distance setup is required.
+- **Camera roll on the timeline:** **Q/E** adjusts Flashback's native camera roll by 1 degree, **Shift+Q/E** by 5 degrees, and holding repeats the adjustment. If a camera or orbit keyframe exists at the playhead, its native `roll` is updated too. The native keyframe editor also exposes **Roll** for orbit keyframes, so roll can be animated, interpolated, undone/redone, saved, and exported like position and rotation.
 - **Weather:** clear, rain, thunder, snow, overcast, or restore the recording's weather (`NONE` override).
-- **Camera roll:** **Q/E** changes the manual roll by 1 degree, **Shift+Q/E** by 5 degrees, and holding repeats the adjustment. The Visuals window also has direct input, ±10 degree buttons, and reset.
 - **Reels / TikTok / Shorts guide:** enable a centered **9:16 crop guide** inside the current 16:9 viewport, with thirds, center, or both sets of lines. It is an editor-only composition aid and does not change export dimensions.
 
-Orbit actions use Flashback's normal keyframe tracks and undo/redo history. If the requested duration extends past the recording, the second keyframe is placed at the recording end.
+Orbit and roll actions use Flashback's normal keyframe tracks and undo/redo history. If the requested orbit duration extends past the recording, the second keyframe is placed at the recording end.
 
-The manual roll offset is stored in the replay's editor state and is applied after Flashback's native roll. It is included when Flashback copies the editor state for export. **It is a constant manual offset, not an animated roll keyframe on the timeline.** The orbit and weather settings are saved with the editor state.
+Roll is stored in native camera/orbit keyframes, not in a separate addon camera offset. Flashback's native `ReplayVisuals.overrideRoll` is used only for immediate Q/E feedback; an exact keyframe at the playhead is updated as part of the same native timeline workflow.
 
 ## Requirements
 
@@ -53,14 +52,12 @@ Minecraft 26.3 is unobfuscated, so the build uses Loom's native no-remap mode ra
 2. Install Fabric API, Flashback, and this addon jar in the same Minecraft 26.3 client instance.
 3. Open a replay and open **Visuals**.
 4. Find **Cinematic Tools (addon)** near the bottom of that window.
-5. Set the playhead, choose an orbit or weather option, and use Q/E for roll.
+5. Set the playhead, choose **Orbit from current camera**, or use Q/E for native roll. Open a camera/orbit keyframe in **Timeline** to edit its roll directly.
 6. For Reels, TikTok, or Shorts, enable **Show centered 9:16 crop guide** and choose **Thirds**, **Center**, or **Both**. The guide stays centered in the current 16:9 viewport and is not included in exports.
-
-Entity UUIDs are filled from Flashback's right-click entity popup when possible. The text field remains available because that popup clears its transient selection when closed.
 
 ## Compatibility note
 
-Flashback does not expose a stable public addon API for these internals. This addon uses mixins into the 0.50.0 camera, editor-state, keyframe, and Visuals classes. One small compatibility hook also handles Flashback 0.50.0's missing base-serializer dispatch for `track_entity` keyframes, preventing entity-orbit autosave/history failures.
+Flashback does not expose a stable public addon API for these internals. This addon uses mixins into the 0.50.0 camera, editor-state, keyframe, and Visuals classes. The orbit mixins add roll to Flashback's existing native orbit keyframe/change and JSON adapter, preserving native interpolation, camera-path rendering, history, autosave, and export. A small compatibility hook also keeps native `track_entity` keyframes serializable.
 
 ## License
 

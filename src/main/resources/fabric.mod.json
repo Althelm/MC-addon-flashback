@@ -3,7 +3,7 @@
   "id": "flashback_cinematic",
   "version": "${version}",
   "name": "Flashback Cinematic Tools",
-  "description": "Orbit, weather and keyboard camera-roll tools for the Flashback replay editor",
+  "description": "Automatic camera orbit, timeline roll and weather tools for the Flashback replay editor",
   "authors": [
     "Flashback Cinematic Tools contributors"
   ],

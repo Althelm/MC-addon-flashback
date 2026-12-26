@@ -4,7 +4,9 @@
   "package": "ru.flashback.cinematic.mixin",
   "compatibilityLevel": "JAVA_21",
   "client": [
-    "CameraRotationMixin",
+    "CameraOrbitChangeMixin",
+    "CameraOrbitKeyframeMixin",
+    "CameraOrbitTypeAdapterMixin",
     "KeyframeTypeAdapterMixin",
     "ReplayUIMixin",
     "ReplayVisualsMixin",

@@ -13,8 +13,8 @@ import java.lang.reflect.Type;
 
 /**
  * Flashback 0.50.0 can deserialize TrackEntity keyframes but its base Keyframe
- * serializer does not dispatch them. Entity-orbit keyframes therefore need this
- * small compatibility hook before editor-state autosave or export copying.
+ * serializer does not dispatch them. Keep this small compatibility hook so
+ * native entity keyframes also survive editor-state autosave or export copying.
  */
 @Mixin(value = Keyframe.TypeAdapter.class, remap = false)
 public abstract class KeyframeTypeAdapterMixin {

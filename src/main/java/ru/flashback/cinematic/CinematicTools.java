@@ -1,21 +1,16 @@
 package ru.flashback.cinematic;
 
 import com.moulberry.flashback.Flashback;
-import com.moulberry.flashback.combo_options.TrackingBodyPart;
 import com.moulberry.flashback.combo_options.WeatherOverride;
 import com.moulberry.flashback.editor.ui.ImGuiHelper;
 import com.moulberry.flashback.editor.ui.ReplayUI;
 import com.moulberry.flashback.keyframe.impl.CameraOrbitKeyframe;
-import com.moulberry.flashback.keyframe.impl.TrackEntityKeyframe;
 import com.moulberry.flashback.keyframe.interpolation.InterpolationType;
 import com.moulberry.flashback.keyframe.types.CameraOrbitKeyframeType;
-import com.moulberry.flashback.keyframe.types.TrackEntityKeyframeType;
 import com.moulberry.flashback.playback.ReplayServer;
 import com.moulberry.flashback.state.EditorState;
-import com.moulberry.flashback.state.EditorStateManager;
 import imgui.moulberry90.ImGui;
 import imgui.moulberry90.ImGuiIO;
-import imgui.moulberry90.type.ImString;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.language.I18n;
 import net.minecraft.world.entity.Entity;
@@ -25,17 +20,12 @@ import org.lwjgl.sdl.SDLKeyboard;
 import org.lwjgl.sdl.SDLScancode;
 
 import java.nio.ByteBuffer;
-import java.util.UUID;
 
 /** UI and input handling for the addon. All scene changes use Flashback's own types. */
 public final class CinematicTools {
     private static final float[] orbitRadius = {8.0f};
     private static final int[] orbitDuration = {100};
-    private static final float[] fixedCenter = {0.0f, 0.0f, 0.0f};
-    private static final ImString entityUuid = new ImString();
 
-    private static UUID centerReplay;
-    private static UUID lastSelectedEntity;
     private static int lastRollDirection;
     private static long nextRollRepeatNanos;
 
@@ -44,16 +34,14 @@ public final class CinematicTools {
 
     /** Called from the client tick event; Q/E are intentionally editor-only. */
     public static void tick(Minecraft minecraft) {
-        if (ReplayUI.isActive()) {
-            captureSelectedEntity();
-        }
         if (!ReplayUI.isActive() || Flashback.isExporting() || ReplayUI.hasAnyPopupOpen || minecraft.gui.screen() != null) {
             resetRollInput();
             return;
         }
 
-        EditorState state = EditorStateManager.getCurrent();
-        if (state == null || !(state.replayVisuals instanceof ManualRollAccess)) {
+        ReplayServer server = Flashback.getReplayServer();
+        EditorState state = server == null ? null : server.getEditorState();
+        if (state == null) {
             resetRollInput();
             return;
         }
@@ -83,7 +71,7 @@ public final class CinematicTools {
         boolean newPress = direction != lastRollDirection;
         if (newPress || now >= nextRollRepeatNanos) {
             float step = shiftDown ? 5.0f : 1.0f;
-            adjustRoll(state, direction * step);
+            adjustRoll(state, server, direction * step);
             // Delay repeats briefly so a tap is precise, then allow held-key adjustment.
             nextRollRepeatNanos = now + (newPress ? 250_000_000L : 45_000_000L);
         }
@@ -98,41 +86,20 @@ public final class CinematicTools {
         }
 
         EditorState state = server.getEditorState();
-        if (state == null || !(state.replayVisuals instanceof ManualRollAccess rollAccess)
-                || !(state.replayVisuals instanceof VerticalFrameGuideAccess guideAccess)) {
+        if (state == null || !(state.replayVisuals instanceof VerticalFrameGuideAccess guideAccess)) {
             return;
         }
-
-        ensureLookCenter(server);
-        captureSelectedEntity();
 
         ImGuiHelper.separatorWithText(I18n.get("flashback_cinematic.title"));
         ImGui.textWrapped(I18n.get("flashback_cinematic.hotkeys"));
 
         ImGuiHelper.separatorWithText(I18n.get("flashback_cinematic.orbit"));
+        ImGui.textWrapped(I18n.get("flashback_cinematic.orbit_hint"));
         ImGuiHelper.inputFloat(I18n.get("flashback_cinematic.radius"), orbitRadius);
         ImGuiHelper.inputInt(I18n.get("flashback_cinematic.duration"), orbitDuration);
-        ImGuiHelper.inputFloat(I18n.get("flashback_cinematic.center"), fixedCenter);
-
-        int fixedAction = ImGuiHelper.buttons(
-                I18n.get("flashback_cinematic.use_look_point"),
-                I18n.get("flashback_cinematic.orbit_point")
-        );
-        if (fixedAction == 0) {
-            runAction(() -> {
-                if (!updateLookCenter(Minecraft.getInstance())) {
-                    notify("flashback_cinematic.no_camera");
-                }
-            });
-        } else if (fixedAction == 1) {
-            runAction(() -> addFixedOrbit(state, server));
+        if (ImGuiHelper.buttons(I18n.get("flashback_cinematic.orbit_from_camera")) == 0) {
+            runAction(() -> addOrbit(state, server));
         }
-
-        ImGui.inputText(I18n.get("flashback_cinematic.entity_uuid"), entityUuid);
-        if (ImGuiHelper.buttons(I18n.get("flashback_cinematic.orbit_entity")) == 0) {
-            runAction(() -> addEntityOrbit(state, server));
-        }
-        ImGui.textWrapped(I18n.get("flashback_cinematic.entity_hint"));
 
         ImGuiHelper.separatorWithText(I18n.get("flashback_cinematic.weather"));
         int weatherAction = ImGuiHelper.buttons(
@@ -162,9 +129,10 @@ public final class CinematicTools {
         }
 
         ImGuiHelper.separatorWithText(I18n.get("flashback_cinematic.roll"));
-        float[] rollValue = {rollAccess.flashbackCinematic$getRollOffset()};
-        if (ImGuiHelper.inputFloat(I18n.get("flashback_cinematic.roll_offset"), rollValue)) {
-            setRoll(state, rollValue[0]);
+        ImGui.textWrapped(I18n.get("flashback_cinematic.roll_hint"));
+        float[] rollValue = {currentRoll(state)};
+        if (ImGuiHelper.inputFloat(I18n.get("flashback_cinematic.roll_keyframe"), rollValue)) {
+            runAction(() -> setRoll(state, server, rollValue[0]));
         }
 
         int rollAction = ImGuiHelper.buttons(
@@ -173,12 +141,12 @@ public final class CinematicTools {
                 I18n.get("flashback_cinematic.roll_reset")
         );
         if (rollAction == 0) {
-            runAction(() -> adjustRoll(state, -10.0f));
+            runAction(() -> adjustRoll(state, server, -10.0f));
         } else if (rollAction == 1) {
-            runAction(() -> adjustRoll(state, 10.0f));
+            runAction(() -> adjustRoll(state, server, 10.0f));
         } else if (rollAction == 2) {
             runAction(() -> {
-                setRoll(state, 0.0f);
+                setRoll(state, server, 0.0f);
                 notify("flashback_cinematic.roll_reset_done");
             });
         }
@@ -203,42 +171,8 @@ public final class CinematicTools {
         ImGui.textWrapped(I18n.get("flashback_cinematic.vertical_guide_hint"));
     }
 
-    private static void ensureLookCenter(ReplayServer server) {
-        UUID replayId = server.getMetadata().replayIdentifier;
-        if (centerReplay == null || !centerReplay.equals(replayId)) {
-            centerReplay = replayId;
-            updateLookCenter(Minecraft.getInstance());
-        }
-    }
-
-    private static void captureSelectedEntity() {
-        UUID selected = ReplayUI.getSelectedEntity();
-        if (selected != null && !selected.equals(lastSelectedEntity)) {
-            entityUuid.set(selected.toString());
-            lastSelectedEntity = selected;
-        } else if (selected == null) {
-            lastSelectedEntity = null;
-        }
-    }
-
-    private static boolean updateLookCenter(Minecraft minecraft) {
-        Entity camera = cameraEntity(minecraft);
-        if (camera == null) {
-            return false;
-        }
-        Vec3 look = camera.getLookAngle();
-        if (look.lengthSqr() < 1.0E-8) {
-            return false;
-        }
-        float radius = validRadiusOrDefault();
-        Vec3 center = camera.getEyePosition().add(look.normalize().scale(radius));
-        fixedCenter[0] = (float) center.x;
-        fixedCenter[1] = (float) center.y;
-        fixedCenter[2] = (float) center.z;
-        return true;
-    }
-
-    private static void addFixedOrbit(EditorState state, ReplayServer server) {
+    /** Creates a native orbit around the point in front of the current camera. */
+    private static void addOrbit(EditorState state, ReplayServer server) {
         Minecraft minecraft = Minecraft.getInstance();
         Entity camera = cameraEntity(minecraft);
         if (camera == null) {
@@ -249,27 +183,29 @@ public final class CinematicTools {
             notify("flashback_cinematic.invalid_radius");
             return;
         }
-        if (!Float.isFinite(fixedCenter[0]) || !Float.isFinite(fixedCenter[1]) || !Float.isFinite(fixedCenter[2])) {
-            notify("flashback_cinematic.invalid_center");
-            return;
-        }
 
         Vec3 eye = camera.getEyePosition();
-        Vec3 center = new Vec3(fixedCenter[0], fixedCenter[1], fixedCenter[2]);
-        Vec3 look = center.subtract(eye);
+        Vec3 look = camera.getLookAngle();
         if (look.lengthSqr() < 1.0E-8) {
-            notify("flashback_cinematic.invalid_center");
+            notify("flashback_cinematic.no_camera");
             return;
         }
         look = look.normalize();
-        float[] angles = anglesFromLook(look);
         float radius = orbitRadius[0];
+        // The current eye is one radius behind the look point. Thus the first
+        // native orbit keyframe starts at the selected camera, with no manual
+        // center, distance, yaw, or pitch setup required by the user.
+        Vec3 center = eye.add(look.scale(radius));
+        float[] angles = anglesFromLook(look);
+        float roll = currentRoll(state);
         Vector3d centerVector = new Vector3d(center.x, center.y, center.z);
 
         CameraOrbitKeyframe first = new CameraOrbitKeyframe(
                 centerVector, radius, angles[0], angles[1], InterpolationType.LINEAR);
         CameraOrbitKeyframe second = new CameraOrbitKeyframe(
                 new Vector3d(centerVector), radius, angles[0] + 360.0f, angles[1], InterpolationType.LINEAR);
+        CinematicOrbitRoll.set(first, roll);
+        CinematicOrbitRoll.set(second, roll);
 
         int start = server.getReplayTick();
         int end = CinematicKeyframes.insertPair(
@@ -277,84 +213,9 @@ public final class CinematicTools {
         notifyOrbitResult(start, end);
     }
 
-    private static void addEntityOrbit(EditorState state, ReplayServer server) {
-        Minecraft minecraft = Minecraft.getInstance();
-        Entity camera = cameraEntity(minecraft);
-        if (camera == null) {
-            notify("flashback_cinematic.no_camera");
-            return;
-        }
-        Entity target = findTargetEntity(minecraft);
-        if (target == null) {
-            notify("flashback_cinematic.no_entity");
-            return;
-        }
-        if (!validRadius()) {
-            notify("flashback_cinematic.invalid_radius");
-            return;
-        }
-
-        Vec3 targetPosition = target.getPosition(1.0f);
-        Vec3 look = targetPosition.subtract(camera.getEyePosition());
-        if (look.lengthSqr() < 1.0E-8) {
-            notify("flashback_cinematic.invalid_center");
-            return;
-        }
-        look = look.normalize();
-        float[] angles = anglesFromLook(look);
-        float radius = orbitRadius[0];
-        float nativeRoll = state.replayVisuals.overrideRoll
-                ? state.replayVisuals.overrideRollAmount : 0.0f;
-
-        // ROOT is a stable world-space pivot. A Z view offset with ROOT produces
-        // a spherical orbit while the native handler keeps looking at the target.
-        TrackEntityKeyframe first = new TrackEntityKeyframe(
-                target.getUUID(), TrackingBodyPart.ROOT, angles[0], angles[1],
-                new Vector3d(), new Vector3d(0.0, 0.0, radius), nativeRoll, InterpolationType.LINEAR);
-        TrackEntityKeyframe second = new TrackEntityKeyframe(
-                target.getUUID(), TrackingBodyPart.ROOT, angles[0] + 360.0f, angles[1],
-                new Vector3d(), new Vector3d(0.0, 0.0, radius), nativeRoll, InterpolationType.LINEAR);
-
-        int start = server.getReplayTick();
-        int end = CinematicKeyframes.insertPair(
-                state, server, TrackEntityKeyframeType.INSTANCE, first, second, orbitDuration[0]);
-        notifyOrbitResult(start, end);
-    }
-
     private static Entity cameraEntity(Minecraft minecraft) {
         Entity camera = minecraft.getCameraEntity();
         return camera != null ? camera : minecraft.player;
-    }
-
-    private static Entity findTargetEntity(Minecraft minecraft) {
-        if (minecraft.level == null) {
-            return null;
-        }
-
-        String uuidText = ImGuiHelper.getString(entityUuid).trim();
-        if (!uuidText.isEmpty()) {
-            try {
-                UUID uuid = UUID.fromString(uuidText);
-                Entity entity = minecraft.level.getEntity(uuid);
-                return entity != null && entity != minecraft.player ? entity : null;
-            } catch (IllegalArgumentException ignored) {
-                return null;
-            }
-        }
-
-        // The selection popup clears its UUID when closed, so the text field above
-        // is the persistent way to choose an entity. These fallbacks cover the
-        // currently open popup and an already spectating non-player camera.
-        UUID selected = ReplayUI.getSelectedEntity();
-        if (selected != null) {
-            Entity entity = minecraft.level.getEntity(selected);
-            if (entity != null && entity != minecraft.player) {
-                return entity;
-            }
-        }
-
-        Entity camera = minecraft.getCameraEntity();
-        return camera != null && camera != minecraft.player ? camera : null;
     }
 
     private static float[] anglesFromLook(Vec3 look) {
@@ -380,23 +241,22 @@ public final class CinematicTools {
         notify("flashback_cinematic.weather_changed", weather.text());
     }
 
-    private static void adjustRoll(EditorState state, float delta) {
-        if (!(state.replayVisuals instanceof ManualRollAccess roll)) {
-            return;
-        }
-        float current = roll.flashbackCinematic$getRollOffset();
-        setRoll(state, current + delta);
+    private static float currentRoll(EditorState state) {
+        return state.replayVisuals.overrideRoll ? state.replayVisuals.overrideRollAmount : 0.0f;
     }
 
-    private static void setRoll(EditorState state, float value) {
-        if (!(state.replayVisuals instanceof ManualRollAccess roll)) {
-            return;
-        }
+    private static void adjustRoll(EditorState state, ReplayServer server, float delta) {
+        setRoll(state, server, currentRoll(state) + delta);
+    }
+
+    private static void setRoll(EditorState state, ReplayServer server, float value) {
         float clamped = clampRoll(value);
-        if (Float.compare(roll.flashbackCinematic$getRollOffset(), clamped) == 0) {
-            return;
-        }
-        roll.flashbackCinematic$setRollOffset(clamped);
+        // Use Flashback's native roll override for immediate feedback. If a
+        // camera/orbit keyframe exists at the playhead, update that keyframe too,
+        // so the value is saved, interpolated, and undoable like other parameters.
+        state.replayVisuals.overrideRoll = true;
+        state.replayVisuals.overrideRollAmount = clamped;
+        CinematicKeyframes.setRollAtPlayhead(state, server, clamped);
         state.markDirty();
     }
 
@@ -409,10 +269,6 @@ public final class CinematicTools {
 
     private static boolean validRadius() {
         return Float.isFinite(orbitRadius[0]) && orbitRadius[0] > 0.0f;
-    }
-
-    private static float validRadiusOrDefault() {
-        return validRadius() ? orbitRadius[0] : 8.0f;
     }
 
     private static void runAction(Runnable action) {

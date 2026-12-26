@@ -3,7 +3,6 @@ package ru.flashback.cinematic.mixin;
 import com.moulberry.flashback.visuals.ReplayVisuals;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
-import ru.flashback.cinematic.ManualRollAccess;
 import ru.flashback.cinematic.VerticalFrameGuideAccess;
 
 /**
@@ -12,27 +11,14 @@ import ru.flashback.cinematic.VerticalFrameGuideAccess;
  * are saved with the replay's editor state instead of becoming global settings.
  */
 @Mixin(value = ReplayVisuals.class, remap = false)
-public abstract class ReplayVisualsMixin implements ManualRollAccess, VerticalFrameGuideAccess {
+public abstract class ReplayVisualsMixin implements VerticalFrameGuideAccess {
     // Keep these as normal, publicly visible fields: Gson must see the same
     // stable fields when Flashback saves and copies EditorState.
-    @Unique
-    public float flashbackCinematicManualRollOffset;
-
     @Unique
     public boolean flashbackCinematicVerticalGuideEnabled;
 
     @Unique
     public int flashbackCinematicVerticalGuideMode;
-
-    @Override
-    public float flashbackCinematic$getRollOffset() {
-        return this.flashbackCinematicManualRollOffset;
-    }
-
-    @Override
-    public void flashbackCinematic$setRollOffset(float degrees) {
-        this.flashbackCinematicManualRollOffset = degrees;
-    }
 
     @Override
     public boolean flashbackCinematic$getVerticalGuideEnabled() {

@@ -2,6 +2,9 @@ package ru.flashback.cinematic;
 
 import com.moulberry.flashback.keyframe.Keyframe;
 import com.moulberry.flashback.keyframe.KeyframeType;
+import com.moulberry.flashback.keyframe.impl.CameraKeyframe;
+import com.moulberry.flashback.keyframe.impl.CameraOrbitKeyframe;
+import com.moulberry.flashback.keyframe.impl.TrackEntityKeyframe;
 import com.moulberry.flashback.playback.ReplayServer;
 import com.moulberry.flashback.state.EditorScene;
 import com.moulberry.flashback.state.EditorSceneHistoryAction;
@@ -54,7 +57,7 @@ public final class CinematicKeyframes {
                 trackIndex = findTrack(scene, type, false);
             }
 
-            String description = I18n.get("flashback_cinematic.orbit_added", start, end);
+            String description = I18n.get("flashback_cinematic.keyframes_added", start, end);
             if (trackIndex < 0) {
                 // Create the track and both keyframes as one undoable operation.
                 int newTrackIndex = scene.keyframeTracks.size();
@@ -83,6 +86,70 @@ public final class CinematicKeyframes {
             return end;
         } finally {
             state.release(stamp);
+        }
+    }
+
+    /**
+     * Updates the native roll of the camera-related keyframe at the playhead.
+     * Returns true when a keyframe was changed; false means there is no exact
+     * keyframe to edit, leaving Flashback's native temporary roll in control.
+     */
+    public static boolean setRollAtPlayhead(EditorState state, ReplayServer server, float roll) {
+        Objects.requireNonNull(state, "state");
+        Objects.requireNonNull(server, "server");
+
+        int tick = server.getReplayTick();
+        long stamp = state.acquireWrite();
+        try {
+            EditorScene scene = state.getCurrentScene(stamp);
+            for (int trackIndex = 0; trackIndex < scene.keyframeTracks.size(); trackIndex++) {
+                KeyframeTrack track = scene.keyframeTracks.get(trackIndex);
+                if (!track.enabled) {
+                    continue;
+                }
+                Keyframe old = track.keyframesByTick.get(tick);
+                Float oldRoll = cameraRoll(old);
+                if (oldRoll == null || Float.compare(oldRoll, roll) == 0) {
+                    continue;
+                }
+
+                Keyframe changed = old.copy();
+                setCameraRoll(changed, roll);
+                KeyframeType<?> type = track.keyframeType;
+                scene.push(new EditorSceneHistoryEntry(
+                        List.of(new EditorSceneHistoryAction.SetKeyframe(type, trackIndex, tick, old.copy())),
+                        List.of(new EditorSceneHistoryAction.SetKeyframe(type, trackIndex, tick, changed)),
+                        I18n.get("flashback_cinematic.roll_keyframe_changed")
+                ));
+                state.markDirty();
+                return true;
+            }
+            return false;
+        } finally {
+            state.release(stamp);
+        }
+    }
+
+    private static Float cameraRoll(Keyframe keyframe) {
+        if (keyframe instanceof CameraKeyframe camera) {
+            return camera.roll;
+        }
+        if (keyframe instanceof CameraOrbitKeyframe) {
+            return CinematicOrbitRoll.get(keyframe);
+        }
+        if (keyframe instanceof TrackEntityKeyframe entity) {
+            return entity.roll;
+        }
+        return null;
+    }
+
+    private static void setCameraRoll(Keyframe keyframe, float roll) {
+        if (keyframe instanceof CameraKeyframe camera) {
+            camera.roll = roll;
+        } else if (keyframe instanceof CameraOrbitKeyframe) {
+            CinematicOrbitRoll.set(keyframe, roll);
+        } else if (keyframe instanceof TrackEntityKeyframe entity) {
+            entity.roll = roll;
         }
     }
 
